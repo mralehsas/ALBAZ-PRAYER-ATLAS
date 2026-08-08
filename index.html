@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef9ff">
+<meta name="description" content="ALBAZ Prayer Atlas - Scientific prayer times, Qibla compass, world map and animated globe">
+<title>ALBAZ PRAYER ATLAS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<div class="shell">
+  <header class="hero">
+    <div class="hero-main">
+      <div class="brand">
+        <div class="logo-mark"><span class="crescent">◔</span><span class="a-mark">A</span></div>
+        <div>
+          <div class="eyebrow">ALBAZ ASTROTECH • SCIENTIFIC PRAYER SYSTEM</div>
+          <h1>ALBAZ PRAYER ATLAS</h1>
+          <p>مواقيت الصلاة والقبلة — تجربة يومية هادئة، وأطلس فلكي علمي عند الطلب</p>
+        </div>
+      </div>
+      <div class="hero-status">
+        <div class="status-pill success"><i></i><span id="engineBadge">FAST • Meeus/NOAA</span></div>
+        <div class="status-pill blue" id="globeStatus">Globe • تشغيل حي</div>
+        <div class="status-pill white">PWA • Offline Ready</div>
+        <div class="view-mode-switch" role="group" aria-label="نمط العرض">
+          <button class="active" type="button" data-view-mode="daily">العرض اليومي</button>
+          <button type="button" data-view-mode="science">العرض العلمي</button>
+        </div>
+        <label class="theme-control" title="مظهر الواجهة"><span>المظهر</span><select id="themeMode"><option value="day">نهاري</option><option value="auto">تلقائي</option><option value="night">ليلي</option></select></label>
+      </div>
+    </div>
+    <nav class="section-nav">
+      <a href="#prayerSection">المواقيت</a><a href="#visualSection">الكرة والقبلة</a><a href="#mapSection">الخريطة</a><a href="#monthSection">الشهر</a><a href="#precisionSection">الدقة العلمية</a><a href="#countriesSection">الدول</a>
+    </nav>
+    <div class="experience-strip">
+      <span><i class="xp-dot green"></i>حساب محلي داخل الجهاز</span>
+      <span><i class="xp-dot blue"></i>23 ألف+ مدينة وموقع</span>
+      <span><i class="xp-dot cyan"></i>خريطة + كرة أرضية تفاعلية</span>
+      <span class="scientific-only"><i class="xp-dot violet"></i>DE440 تلقائي • Web Pack</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="panel controls">
+      <div class="section-head"><div><span class="kicker">CONTROL CENTER</span><h2>الموقع والحساب</h2><div class="sub">الأساسيات أولًا، والتفاصيل العلمية في نمط «العرض العلمي».</div></div><span class="micro-badge">v0.8.0</span></div>
+
+      <div class="quick-cities" id="quickCities">
+        <button data-quick="IQ|بغداد">بغداد</button><button data-quick="IQ|سامراء">سامراء</button><button data-quick="SA|مكة">مكة</button><button data-quick="PS|القدس">القدس</button><button data-quick="EG|القاهرة">القاهرة</button><button data-quick="AE|أبو ظبي">أبو ظبي</button>
+      </div>
+
+      <label class="label">التاريخ المحلي</label><input id="dateInput" type="date">
+      <label class="label">الدولة</label><select id="countrySelect"></select>
+      <label class="label">المدينة</label><input id="citySearch" placeholder="ابحث داخل مدن الدولة"><select id="citySelect" size="6" class="city-select"></select><div class="sub" id="cityCount">—</div>
+
+      <div class="inline"><div><label class="label">خط العرض</label><input id="latInput" type="number" step="0.000001"></div><div><label class="label">خط الطول</label><input id="lonInput" type="number" step="0.000001"></div></div>
+      <div class="inline"><div><label class="label">الارتفاع م</label><input id="elevInput" type="number" value="0" min="0" step="1"></div><div><label class="label">المنطقة الزمنية IANA</label><input id="tzInput" list="tzList" placeholder="Asia/Baghdad"></div></div><datalist id="tzList"></datalist>
+
+      <label class="label">طريقة الفجر والعشاء</label><select id="methodSelect"></select>
+      <div class="inline"><div><label class="label">العصر</label><select id="asrSelect"><option value="1">قياسي — ظل 1</option><option value="2">حنفي — ظل 2</option></select></div><div><label class="label">خطوط العرض العليا</label><select id="highLatSelect"><option value="middle">منتصف الليل</option><option value="seventh">1/7 الليل</option><option value="angle">قاعدة الزاوية</option><option value="none">بدون تصحيح</option></select></div></div>
+      <div class="scientific-only science-control-block">
+      <label class="label">المحرك الفلكي</label><select id="engineSelect"><option value="AUTO" selected>تلقائي — DE440 ثم FAST احتياطي</option><option value="FAST">FAST — Meeus/NOAA</option><option value="DE440">JPL DE440/DE440s — SPK مباشر</option></select>
+      <div class="precision-loader embedded-precision">
+        <div class="precision-title"><span>DE440 WEB PRECISION</span><b id="de440State">تهيئة…</b></div>
+        <div class="de440-progress" aria-hidden="true"><i id="de440Progress"></i></div>
+        <div class="precision-info" id="de440Info">سيُحمَّل DE440 Web Pack تلقائيًا عند أول تشغيل ثم يُخزَّن داخل المتصفح للعمل لاحقًا دون إعادة التحميل.</div>
+        <div class="inline"><button class="btn tiny green" id="loadBundledBtn" type="button">إعادة تحميل DE440 تلقائيًا</button><div><label class="label compact">DUT1 ثانية</label><input id="dut1Input" type="number" step="0.01" value="0"></div></div>
+        <details class="kernel-manual"><summary>ملف DE440 كامل / نطاق زمني أوسع</summary><input id="de440File" type="file" accept=".bsp,application/octet-stream"><div class="sub">اختر de440.bsp أو de440s.bsp من جهازك عند الحاجة إلى تاريخ خارج نطاق الحزمة المدمجة.</div></details>
+      </div>
+      </div>
+
+      <details class="adv scientific-only"><summary>التصحيحات اليدوية بالدقائق</summary><div class="offsets"><label>الفجر<input data-off="fajr" type="number" value="0"></label><label>الشروق<input data-off="sunrise" type="number" value="0"></label><label>الظهر<input data-off="dhuhr" type="number" value="0"></label><label>العصر<input data-off="asr" type="number" value="0"></label><label>المغرب<input data-off="maghrib" type="number" value="0"></label><label>العشاء<input data-off="isha" type="number" value="0"></label></div></details>
+
+      <div class="actions"><button class="btn primary" id="calcBtn">احسب الآن</button><button class="btn green" id="gpsBtn">استخدم موقعي</button><button class="btn ghost" id="pngBtn">تقرير يومي PNG</button><button class="btn ghost" id="printBtn">طباعة / PDF</button><button class="btn ghost" id="jsonBtn">تصدير JSON</button><button class="btn ghost" id="csvBtn">جدول الشهر CSV</button></div>
+      <div class="science-note"><span class="note-icon">i</span><div>اللون الأحمر مخصص فقط للتحذيرات والأخطاء. الهوية الأساسية: أزرق علمي، أخضر، أبيض.</div></div>
+    </aside>
+
+    <main class="main">
+      <section class="prayer-dashboard" id="prayerSection">
+        <div class="panel location-panel">
+          <div class="location-line">
+            <div><span class="kicker">CURRENT LOCATION</span><div class="location-title" id="locationTitle">بغداد — العراق</div><div class="sub" id="locationMeta">—</div></div>
+            <div class="clock-box"><span class="kicker">LOCAL TIME</span><div class="live-time" id="localClock">--:--:--</div></div>
+          </div>
+          <div class="profile-ribbon">
+            <span id="profileMethod">المعيار —</span><span id="profileAsr">العصر —</span><span id="profileTZ">المنطقة الزمنية —</span><span id="profileEngine">المحرك —</span>
+          </div>
+          <div class="next-prayer-card">
+            <div><span class="kicker">NEXT PRAYER</span><strong id="nextPrayerName">—</strong><span id="nextPrayerTime">—</span></div>
+            <div class="countdown" id="nextPrayerCountdown">--:--:--</div>
+            <div class="progress-track"><div class="progress-fill" id="nextPrayerProgress"></div></div>
+          </div>
+          <div class="prayer-horizon" id="prayerHorizon">
+            <div class="horizon-head">
+              <div><span class="kicker">PRAYER HORIZON</span><h3>أفق الصلاة</h3></div>
+              <div class="horizon-phase" id="horizonPhase">—</div>
+            </div>
+            <div class="horizon-stage" id="horizonStage">
+              <div class="horizon-skyline"></div>
+              <svg class="horizon-arc" viewBox="0 0 1000 230" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="arcGradient" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#24a6e0"/><stop offset="48%" stop-color="#19b66a"/><stop offset="78%" stop-color="#f3b631"/><stop offset="100%" stop-color="#e46958"/></linearGradient></defs>
+                <path d="M40 202 Q500 -44 960 202" class="horizon-path"/>
+              </svg>
+              <div class="horizon-sun" id="horizonSun" aria-label="موضع الشمس"><span>☀</span></div>
+              <div class="horizon-night left-night"></div><div class="horizon-night right-night"></div>
+            </div>
+            <div class="horizon-prayer-points" id="horizonPrayerPoints"></div>
+            <div class="horizon-anchors"><span>الشروق <b id="horizonSunrise">—</b></span><span>الزوال <b id="horizonNoon">—</b></span><span>الغروب <b id="horizonSunset">—</b></span></div>
+          </div>
+          <div class="prayer-grid" id="prayerGrid"></div>
+          <div class="prayer-timeline" id="prayerTimeline"></div>
+        </div>
+
+        <div class="panel summary-panel">
+          <div class="section-head"><div><span class="kicker">TODAY</span><h2>ملخص اليوم</h2></div><span class="live-dot">LIVE</span></div>
+          <div class="stats"><div class="stat"><span>الشروق</span><b id="statSunrise">—</b></div><div class="stat"><span>الغروب</span><b id="statSunset">—</b></div><div class="stat"><span>طول النهار</span><b id="statDay">—</b></div><div class="stat"><span>منتصف الليل</span><b id="statMidnight">—</b></div></div>
+          <div class="solar-chip-grid"><div class="solar-chip" id="sunElevBadge">ارتفاع الشمس —</div><div class="solar-chip" id="sunAzBadge">سمت الشمس —</div><div class="solar-chip" id="sunDecBadge">ميل الشمس —</div><div class="solar-chip greenish" id="qiblaBadge">سمت القبلة —</div></div>
+          <div class="daylight-card">
+            <div class="daylight-head"><span>دورة النهار</span><b id="daylightState">—</b></div>
+            <div class="daylight-track"><i id="sunDayProgress"></i></div>
+            <div class="daylight-times"><span>الشروق <b id="sunriseMini">—</b></span><span>الزوال <b id="noonMini">—</b></span><span>الغروب <b id="sunsetMini">—</b></span></div>
+          </div>
+          <div class="mini-map-card">
+            <div class="mini-map-head"><span>خريطة الموقع</span><b>WORLD MAP</b></div>
+            <div class="mini-map-wrap"><canvas id="miniMapCanvas" role="img" aria-label="خريطة مصغرة للموقع ومكة" width="700" height="330"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="visual-grid" id="visualSection">
+        <div class="panel globe-panel">
+          <div class="section-head"><div><span class="kicker">3D PRAYER WORLD</span><h2>العالم والقبلة</h2><div class="sub">اضغط على الكرة لاختيار أقرب مدينة، أو وجّهها إلى موقعك أو مكة.</div></div><div class="globe-actions"><button class="btn tiny ghost" id="focusCityBtn">موقعي</button><button class="btn tiny green" id="focusMeccaBtn">مكة</button><button class="btn tiny" id="toggleGlobeBtn">دوران</button></div></div>
+          <div class="canvas-wrap globe-wrap"><canvas id="globeCanvas" role="img" aria-label="كرة أرضية تفاعلية للموقع ومكة وتعامد الشمس" width="900" height="900"></canvas><div class="corner-label top-left">DAY / NIGHT</div><div class="corner-label bottom-right" id="globeLocationLabel">—</div></div>
+          <div class="legend"><span><i class="sw selected"></i>الموقع</span><span><i class="sw mecca"></i>مكة</span><span><i class="sw sun"></i>تعامد الشمس</span><span><i class="sw night"></i>الليل</span></div>
+        </div>
+
+        <div class="visual-side">
+          <section class="panel qibla-panel" id="qiblaSection">
+            <div class="section-head"><div><span class="kicker">QIBLA NAVIGATION</span><h2>بوصلة القبلة</h2></div><span class="micro-badge green">WGS84</span></div>
+            <div class="compass-layout">
+              <div class="compass" id="compassDial"><div class="cardinal n">N</div><div class="cardinal e">E</div><div class="cardinal s">S</div><div class="cardinal w">W</div><div class="compass-ring ring1"></div><div class="compass-ring ring2"></div><div class="qibla-needle" id="qiblaNeedle"><span class="needle-tip"></span></div><div class="compass-center">مكة</div></div>
+              <div class="qibla-stats"><div class="metric"><span>سمت القبلة</span><b id="qBearing">—</b></div><div class="metric"><span>المسافة</span><b id="qDistance">—</b></div><div class="metric"><span>انحراف الهاتف</span><b id="phoneDeviation">—</b></div></div>
+            </div>
+            <button class="btn green full" id="sensorBtn">تشغيل حساس البوصلة</button><div class="sensor-note" id="sensorStatus">السهم يبيّن اتجاه القبلة من الشمال الحقيقي. شغّل الحساس على الهاتف للملاحة الحية.</div>
+          </section>
+
+          <section class="panel solar-panel"><div class="section-head"><div><span class="kicker">SOLAR POSITION</span><h2>الموقع الشمسي</h2></div></div><div class="q-data"><div class="stat"><span>ارتفاع الشمس</span><b id="sunElev">—</b></div><div class="stat"><span>سمت الشمس</span><b id="sunAz">—</b></div><div class="stat"><span>ميل الشمس</span><b id="sunDec">—</b></div><div class="stat"><span>معادلة الزمن</span><b id="sunEot">—</b></div></div></section>
+        </div>
+      </section>
+
+      <section class="panel map-panel" id="mapSection">
+        <div class="section-head"><div><span class="kicker">WORLD PRAYER ATLAS</span><h2>اختر موقعك من العالم</h2><div class="sub">انقر على أي مكان: نحدد أقرب مدينة والمنطقة الزمنية ثم نعيد حساب المواقيت فورًا.</div></div><div><div class="map-summary" id="mapSummary">—</div><div class="map-click-hint">CLICK TO SELECT</div></div></div>
+        <div class="canvas-wrap map-wrap"><canvas id="worldMapCanvas" role="img" aria-label="خارطة عالم تفاعلية لاختيار المدن وعرض مسار القبلة" width="1400" height="700"></canvas></div>
+        <div class="legend"><span><i class="sw city"></i>مدينة كبرى</span><span><i class="sw selected"></i>الموقع</span><span><i class="sw mecca"></i>مكة</span><span><i class="sw night"></i>الليل</span></div>
+      </section>
+
+      <section class="panel monthly-panel" id="monthSection">
+        <div class="section-head"><div><span class="kicker">MONTHLY EPHEMERIS</span><h2>التقويم الشهري لمواقيت الصلاة</h2><div class="sub" id="monthlyMeta">يُحسب بالكامل من نفس المحرك الفلكي</div></div><div class="button-row"><button class="btn tiny" id="refreshMonthBtn">إعادة الحساب</button><button class="btn tiny green" id="monthCsvBtn">CSV</button></div></div>
+        <div class="table-wrap"><table class="month-table"><thead><tr><th>التاريخ</th><th>الفجر</th><th>الشروق</th><th>الظهر</th><th>العصر</th><th>المغرب</th><th>العشاء</th></tr></thead><tbody id="monthTableBody"></tbody></table></div>
+      </section>
+
+
+
+      <section class="panel precision-panel scientific-only" id="precisionSection">
+        <div class="section-head"><div><span class="kicker">SCIENTIFIC AUDIT</span><h2>مقارنة FAST ↔ DE440</h2><div class="sub">الفارق = DE440 − FAST بالثواني لنفس الموقع والتاريخ والمعيار</div></div><button class="btn tiny green" id="compareEnginesBtn" type="button">قارن الآن</button></div>
+        <div class="compare-grid"><div class="compare-item"><span>الفجر</span><b id="cmpFajr">—</b></div><div class="compare-item"><span>الشروق</span><b id="cmpSunrise">—</b></div><div class="compare-item"><span>الظهر</span><b id="cmpDhuhr">—</b></div><div class="compare-item"><span>العصر</span><b id="cmpAsr">—</b></div><div class="compare-item"><span>المغرب</span><b id="cmpMaghrib">—</b></div><div class="compare-item"><span>العشاء</span><b id="cmpIsha">—</b></div></div>
+        <div class="precision-status" id="cmpStatus">حمّل DE440/DE440s لإجراء المقارنة المرجعية.</div>
+      </section>
+
+      <section class="panel country-panel" id="countriesSection">
+        <div class="section-head"><div><span class="kicker">GLOBAL DATABASE</span><h2>دول العالم ومدنها</h2></div><input id="countrySearch" class="country-search" placeholder="ابحث عن دولة أو عاصمة"></div>
+        <div class="country-grid" id="countryGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer"><strong>ALBAZ PRAYER ATLAS v0.8.0</strong><span>Prayer Horizon • Embedded DE440 Web • AUTO Precision</span><span class="red-note">الأحمر للتنبيه فقط</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/countries.js"></script><script src="js/cities.js"></script><script src="js/world-geo.js"></script><script src="js/astro-fast.js"></script><script src="js/spk-de440.js"></script><script src="js/de440-adapter.js"></script><script src="js/prayer-engine.js"></script><script src="js/qibla.js"></script><script src="js/app.js"></script>
+</body></html>
