@@ -1,0 +1,15 @@
+GitHub upload repair for ALBAZ PRAYER ATLAS v0.8.0
+
+Upload the folders js, assets, and precision to the ROOT of the repository.
+After upload, the repository must contain:
+/js/app.js
+/js/cities.js
+/js/countries.js
+/js/world-geo.js
+/assets/icons/icon-192.png
+/assets/icons/icon-512.png
+/assets/maps/world-texture.png
+/assets/maps/globe-fallback.png
+/precision/README.md
+
+Then commit and hard-refresh the GitHub Pages site (Ctrl+F5).
