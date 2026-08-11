@@ -11,7 +11,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.GeolocationPermissions
-import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -19,10 +18,14 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ServiceWorkerClientCompat
 import androidx.webkit.ServiceWorkerControllerCompat
+import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -32,7 +35,8 @@ class MainActivity : android.app.Activity() {
     companion object {
         private const val LOCATION_PERMISSION_REQUEST = 4001
         private const val LOCAL_HOST = "appassets.androidplatform.net"
-        private const val START_URL = "https://$LOCAL_HOST/assets/web/index.html"
+        private const val LOCAL_ORIGIN = "https://$LOCAL_HOST"
+        private const val START_URL = "$LOCAL_ORIGIN/assets/web/index.html"
         private const val MAX_EXPORT_BYTES = 64 * 1024 * 1024
     }
 
@@ -53,6 +57,7 @@ class MainActivity : android.app.Activity() {
         webView = WebView(this)
         setContentView(webView)
         configureWebView()
+        configureMessageBridge()
         registerBackHandler()
 
         if (savedInstanceState == null) {
@@ -78,7 +83,8 @@ class MainActivity : android.app.Activity() {
 
     @Suppress("SetJavaScriptEnabled")
     private fun configureWebView() {
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        val debug = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        WebView.setWebContentsDebuggingEnabled(debug)
 
         with(webView.settings) {
             javaScriptEnabled = true
@@ -96,8 +102,6 @@ class MainActivity : android.app.Activity() {
                 safeBrowsingEnabled = true
             }
         }
-
-        webView.addJavascriptInterface(AndroidBridge(), "AlbazAndroid")
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
@@ -134,7 +138,11 @@ class MainActivity : android.app.Activity() {
                 origin: String,
                 callback: GeolocationPermissions.Callback
             ) {
-                val trusted = runCatching { Uri.parse(origin).host == LOCAL_HOST }.getOrDefault(false)
+                val trusted = runCatching {
+                    val uri = Uri.parse(origin)
+                    uri.scheme == "https" && uri.host == LOCAL_HOST
+                }.getOrDefault(false)
+
                 if (!trusted) {
                     callback.invoke(origin, false, false)
                     return
@@ -155,6 +163,30 @@ class MainActivity : android.app.Activity() {
                 }
             }
         }
+    }
+
+    private fun configureMessageBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+
+        WebViewCompat.addWebMessageListener(
+            webView,
+            "AlbazAndroid",
+            setOf(LOCAL_ORIGIN),
+            object : WebViewCompat.WebMessageListener {
+                override fun onPostMessage(
+                    view: WebView,
+                    message: WebMessageCompat,
+                    sourceOrigin: Uri,
+                    isMainFrame: Boolean,
+                    replyProxy: JavaScriptReplyProxy
+                ) {
+                    if (!isMainFrame) return
+                    if (sourceOrigin.scheme != "https" || sourceOrigin.host != LOCAL_HOST) return
+                    val payload = message.data ?: return
+                    Thread({ processExportMessage(payload) }, "AlbazExport").start()
+                }
+            }
+        )
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -184,24 +216,29 @@ class MainActivity : android.app.Activity() {
         val script = """
             (() => {
               if (window.__albazAndroidExportInstalled) return;
+              if (!window.AlbazAndroid || typeof window.AlbazAndroid.postMessage !== 'function') return;
               window.__albazAndroidExportInstalled = true;
 
               const sendToAndroid = async (url, fileName) => {
                 try {
-                  if (url.startsWith('data:')) {
-                    window.AlbazAndroid.saveDataUrl(fileName || 'ALBAZ-export', url);
-                    return;
-                  }
+                  let dataUrl = url;
                   if (url.startsWith('blob:')) {
                     const response = await fetch(url);
                     const blob = await response.blob();
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      if (typeof reader.result === 'string') {
-                        window.AlbazAndroid.saveDataUrl(fileName || 'ALBAZ-export', reader.result);
-                      }
-                    };
-                    reader.readAsDataURL(blob);
+                    dataUrl = await new Promise((resolve, reject) => {
+                      const reader = new FileReader();
+                      reader.onloadend = () => resolve(reader.result);
+                      reader.onerror = reject;
+                      reader.readAsDataURL(blob);
+                    });
+                  }
+
+                  if (typeof dataUrl === 'string' && dataUrl.startsWith('data:')) {
+                    window.AlbazAndroid.postMessage(JSON.stringify({
+                      type: 'saveDataUrl',
+                      fileName: fileName || 'ALBAZ-export',
+                      dataUrl
+                    }));
                   }
                 } catch (error) {
                   console.error('[ALBAZ Android] export failed', error);
@@ -228,40 +265,42 @@ class MainActivity : android.app.Activity() {
         webView.evaluateJavascript(script, null)
     }
 
-    private inner class AndroidBridge {
-        @JavascriptInterface
-        fun saveDataUrl(fileName: String?, dataUrl: String?) {
-            if (dataUrl.isNullOrBlank()) return
+    private fun processExportMessage(payload: String) {
+        runCatching {
+            val json = JSONObject(payload)
+            require(json.optString("type") == "saveDataUrl") { "Unsupported bridge message" }
 
-            runCatching {
-                val comma = dataUrl.indexOf(',')
-                require(comma > 4) { "Invalid data URL" }
+            val fileName = json.optString("fileName", "ALBAZ-export")
+            val dataUrl = json.optString("dataUrl")
+            require(dataUrl.startsWith("data:")) { "Invalid data URL" }
 
-                val header = dataUrl.substring(0, comma)
-                val payload = dataUrl.substring(comma + 1)
-                val mimeType = Regex("^data:([^;,]+)")
-                    .find(header)
-                    ?.groupValues
-                    ?.getOrNull(1)
-                    ?.ifBlank { null }
-                    ?: "application/octet-stream"
+            val comma = dataUrl.indexOf(',')
+            require(comma > 4) { "Invalid data URL" }
 
-                val bytes = if (header.contains(";base64", ignoreCase = true)) {
-                    Base64.decode(payload, Base64.DEFAULT)
-                } else {
-                    Uri.decode(payload).toByteArray(Charsets.UTF_8)
-                }
+            val header = dataUrl.substring(0, comma)
+            val encoded = dataUrl.substring(comma + 1)
+            val mimeType = Regex("^data:([^;,]+)")
+                .find(header)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.ifBlank { null }
+                ?: "application/octet-stream"
 
-                require(bytes.size <= MAX_EXPORT_BYTES) { "Export is too large" }
-                saveExport(sanitizeFileName(fileName), mimeType, bytes)
-            }.onFailure {
-                runOnUiThread {
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.export_failed),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+            val bytes = if (header.contains(";base64", ignoreCase = true)) {
+                Base64.decode(encoded, Base64.DEFAULT)
+            } else {
+                Uri.decode(encoded).toByteArray(Charsets.UTF_8)
+            }
+
+            require(bytes.size <= MAX_EXPORT_BYTES) { "Export is too large" }
+            saveExport(sanitizeFileName(fileName), mimeType, bytes)
+        }.onFailure {
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    getString(R.string.export_failed),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -304,8 +343,7 @@ class MainActivity : android.app.Activity() {
                 throw error
             }
         } else {
-            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                ?: filesDir
+            val dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir
             val exportDir = File(dir, "ALBAZ Prayer Atlas").apply { mkdirs() }
             FileOutputStream(File(exportDir, fileName)).use { it.write(bytes) }
             savedName = fileName
@@ -366,7 +404,6 @@ class MainActivity : android.app.Activity() {
     override fun onDestroy() {
         pendingGeoCallback = null
         pendingGeoOrigin = null
-        webView.removeJavascriptInterface("AlbazAndroid")
         webView.stopLoading()
         webView.destroy()
         super.onDestroy()
