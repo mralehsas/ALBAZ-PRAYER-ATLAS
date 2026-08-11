@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ALBAZ Prayer Atlas</string>
+    <string name="export_saved">تم حفظ %1$s في مجلد التنزيلات</string>
+    <string name="export_failed">تعذر حفظ الملف. حاول التصدير مرة أخرى.</string>
+</resources>
